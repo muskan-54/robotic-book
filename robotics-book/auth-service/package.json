@@ -1,0 +1,39 @@
+{
+  "name": "robotics-book-auth",
+  "version": "1.0.0",
+  "description": "Authentication service using better-auth for Robotics Book",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "jest"
+  },
+  "keywords": [
+    "authentication",
+    "better-auth",
+    "hono",
+    "robotics"
+  ],
+  "author": "Robotics Book Team",
+  "license": "MIT",
+  "dependencies": {
+    "better-auth": "^1.4.7",
+    "better-sqlite3": "^12.4.1",
+    "hono": "^4.0.0",
+    "@hono/node-server": "^1.0.0",
+    "pg": "^8.11.3",
+    "jose": "^5.0.0",
+    "zod": "^3.22.4",
+    "dotenv": "^16.3.1",
+    "bcryptjs": "^2.4.3",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.5",
+    "@types/bcryptjs": "^2.4.6",
+    "typescript": "^5.3.3",
+    "tsx": "^4.7.0"
+  }
+}

@@ -1,0 +1,105 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: robotics-book-db
+    environment:
+      POSTGRES_USER: robotics
+      POSTGRES_PASSWORD: roboticsbook
+      POSTGRES_DB: robotics_book
+    command:
+      - "postgres"
+      - "-c"
+      - "listen_addresses=*"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U robotics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Qdrant Vector Database
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: robotics-book-qdrant
+    ports:
+      - "6333:6333"
+    environment:
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-qdrant-dev-key}
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Unified Robotics Book Server (Docusaurus + Auth + API on single port)
+  app:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    container_name: robotics-book-app
+    env_file: ../.env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: sqlite:///robotics_book.db
+    ports:
+      - "3000:3000"
+    volumes:
+      - ../build:/app/build
+      - ../robotics_book.db:/app/robotics_book.db
+    depends_on:
+      - postgres
+      - qdrant
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Chatbot Backend (port 8000)
+  fastapi:
+    build:
+      context: ../chatbot-backend
+      dockerfile: Dockerfile
+    container_name: robotics-book-chatbot
+    env_file: ../chatbot-backend/.env
+    environment:
+      DATABASE_URL: postgresql://robotics:roboticsbook@postgres:5432/robotics_book
+      QDRANT_URL: http://qdrant:6333
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+          condition: service_started
+    volumes:
+      - ../chatbot-backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Optional: pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: robotics-book-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@robotics-book.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
+  qdrant_data:
+
+networks:
+  default:
+    name: robotics-book-network

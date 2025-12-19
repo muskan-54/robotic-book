@@ -1,0 +1,2 @@
+-- This file is optional - PostgreSQL will automatically create the user and database
+-- from the POSTGRES_USER, POSTGRES_PASSWORD, and POSTGRES_DB environment variables
